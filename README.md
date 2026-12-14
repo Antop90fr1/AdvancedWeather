@@ -108,7 +108,7 @@ Every effect below can be turned off in the config.
 
 You have to build the tools before you can read the weather.
 
-- **Materials:** Cinnabar ore is washed and distilled into Mercury. Bauxite is refined into Alumina, then reduced into Aluminum (ingots, nuggets and sheets). The Hammer crushes and presses by hand, and Create's crushing wheels work too.
+- **Materials:** Cinnabar ore (Badlands only) is washed and distilled into Mercury. Bauxite (jungles only: Bauxite Soil near the surface, Bauxite Rock deeper down) is refined into Alumina, then reduced into Aluminum (ingots, nuggets and sheets). The Hammer crushes and presses by hand, and Create's crushing wheels work too.
 - **Calibration:** each instrument needs a calibrated part (a spring, a cup rotor, a sensitive fiber, or a mercury vial). You calibrate springs, rotors and fibers at the Calibration Bench through a small mini-game.
 - **Portable instruments:** Thermometer (with a "feels like" temperature), Barometer (with the pressure trend), Hygrometer and Anemometer. Use them to read the air where you stand.
 

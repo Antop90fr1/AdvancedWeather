@@ -25,7 +25,6 @@ public final class VoidStormOverlay {
 
     private static float intensity = 0f;
     private static boolean active = false;
-    private static VoidDroneSound drone;
 
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
@@ -38,11 +37,6 @@ public final class VoidStormOverlay {
         float presence = mc.level.dimension().equals(Level.END)
                 ? ClientWeatherState.presence(WeatherTypes.VOID_STORM, 1f)
                 : 0f;
-
-        if (presence > 0f && (drone == null || !mc.getSoundManager().isActive(drone))) {
-            drone = new VoidDroneSound();
-            mc.getSoundManager().play(drone);
-        }
 
         boolean outside = !PlayerChecks.isShielded(mc.level, mc.player.blockPosition());
         intensity = Mth.lerp(0.05f, intensity, outside ? presence : 0f);

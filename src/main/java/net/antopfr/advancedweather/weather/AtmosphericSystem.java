@@ -14,39 +14,39 @@ import java.util.List;
 
 public class AtmosphericSystem {
 
-    public static final float P_MIN     = 950f;
-    public static final float P_MAX     = 1050f;
+    public static final float P_MIN  = 950f;
+    public static final float P_MAX = 1050f;
     private static final float P_NOMINAL = 1013f;
 
     private static final float NO_BOUND_MIN = -Float.MAX_VALUE;
-    private static final float NO_BOUND_MAX =  Float.MAX_VALUE;
+    private static final float NO_BOUND_MAX = Float.MAX_VALUE;
 
-    private static final long  SEED_P    = 0x4156L;
-    private static final long  SEED_DP   = 0x9A3BL;
+    private static final long  SEED_P = 0x4156L;
+    private static final long  SEED_DP = 0x9A3BL;
 
     private static final float THERMAL_RATE = 0.008f;
 
-    private static final float MAX_FORCED_PRESSURE  = 30f;
+    private static final float MAX_FORCED_PRESSURE = 30f;
     private static final float MAX_FORCED_DEW_POINT = 12f;
-    private static final float MAX_FORCED_TEMP      = 16f;
+    private static final float MAX_FORCED_TEMP = 16f;
 
-    private float pressure    = P_NOMINAL;
+    private float pressure = P_NOMINAL;
     private float pressureVel = 0f;
-    private float dewPoint    = 8f;
+    private float dewPoint = 8f;
     private float dewPointVel = 0f;
-    private float airTemp     = Float.NaN;
+    private float airTemp = Float.NaN;
 
     public enum Mode { PROCEDURAL, REAL, MANUAL }
-    private Mode  mode               = Mode.PROCEDURAL;
-    private float softPMin  = NO_BOUND_MIN;
-    private float softPMax  = NO_BOUND_MAX;
+    private Mode  mode = Mode.PROCEDURAL;
+    private float softPMin = NO_BOUND_MIN;
+    private float softPMax = NO_BOUND_MAX;
     private float softDPMin = NO_BOUND_MIN;
     private float softDPMax = NO_BOUND_MAX;
-    private int   manualTicksRemaining = 0;
+    private int manualTicksRemaining = 0;
 
     private float lastTemperature = 15f;
     private float lastWeatherTemperature = 15f;
-    private float lastHumidity    = 60f;
+    private float lastHumidity = 60f;
     private float lastWindIntensity = 0f;
     private WeatherTypes lastWeather = WeatherTypes.CLEAR;
 
@@ -76,8 +76,8 @@ public class AtmosphericSystem {
 
         pressureVel += (pTarget - pressure) * 0.008f;
         pressureVel *= 0.91f;
-        pressureVel  = Mth.clamp(pressureVel, -2.0f, 2.0f);
-        pressure     = Mth.clamp(pressure + pressureVel, profile.pMin, profile.pMax);
+        pressureVel = Mth.clamp(pressureVel, -2.0f, 2.0f);
+        pressure = Mth.clamp(pressure + pressureVel, profile.pMin, profile.pMax);
 
         // TEMPERATURE
         float airTarget = baseTemperature(weatherType, level) + forced.temperature();
@@ -92,8 +92,8 @@ public class AtmosphericSystem {
 
         dewPointVel += (dpTarget - dewPoint) * 0.005f;
         dewPointVel *= 0.94f;
-        dewPointVel  = Mth.clamp(dewPointVel, -0.3f, 0.3f);
-        dewPoint     = Mth.clamp(dewPoint + dewPointVel, profile.dpMin, profile.dpMax);
+        dewPointVel = Mth.clamp(dewPointVel, -0.3f, 0.3f);
+        dewPoint = Mth.clamp(dewPoint + dewPointVel, profile.dpMin, profile.dpMax);
 
         // HUMIDITY
         lastHumidity = Mth.clamp(computeRelativeHumidity(lastTemperature, dewPoint), 0f, 100f);
@@ -158,7 +158,7 @@ public class AtmosphericSystem {
     }
 
     private static float computeRelativeHumidity(float tempC, float dewPointC) {
-        double eT  = Math.exp(17.27 * tempC    / (tempC    + 237.3));
+        double eT  = Math.exp(17.27 * tempC / (tempC + 237.3));
         double eTd = Math.exp(17.27 * dewPointC / (dewPointC + 237.3));
         return (float)(100.0 * eTd / eT);
     }
@@ -309,14 +309,14 @@ public class AtmosphericSystem {
         return forecastState(min, t, level, wt).getHumidity();
     }
 
-    public float getPressure()      { return pressure; }
-    public float getPressureVel()   { return pressureVel; }
-    public float getDewPoint()      { return dewPoint; }
-    public float getTemperature()   { return lastTemperature; }
+    public float getPressure() { return pressure; }
+    public float getPressureVel() { return pressureVel; }
+    public float getDewPoint() { return dewPoint; }
+    public float getTemperature() { return lastTemperature; }
     public float getWeatherTemperature() { return lastWeatherTemperature; }
-    public float getHumidity()      { return lastHumidity; }
+    public float getHumidity() { return lastHumidity; }
     public float getWindIntensity() { return lastWindIntensity; }
-    public Mode  getMode()          { return mode; }
+    public Mode  getMode() { return mode; }
 
     public void applyForcing(float pressureOffset, float dewPointOffset, float tempOffset, int durationTicks, AtmosphericForcing.Bias bias) {
         activeForcings.add(new AtmosphericForcing(
@@ -376,30 +376,30 @@ public class AtmosphericSystem {
     // NBT
 
     public void save(CompoundTag tag) {
-        tag.putFloat("pressure",    pressure);
+        tag.putFloat("pressure", pressure);
         tag.putFloat("pressureVel", pressureVel);
-        tag.putFloat("dewPoint",    dewPoint);
+        tag.putFloat("dewPoint", dewPoint);
         tag.putFloat("dewPointVel", dewPointVel);
         if (!Float.isNaN(airTemp)) tag.putFloat("airTemp", airTemp);
-        tag.putString("atmosMode",  mode.name());
-        tag.putFloat("softPMin",    softPMin);
-        tag.putFloat("softPMax",    softPMax);
-        tag.putFloat("softDPMin",   softDPMin);
-        tag.putFloat("softDPMax",   softDPMax);
-        tag.putInt("manualTicks",   manualTicksRemaining);
+        tag.putString("atmosMode", mode.name());
+        tag.putFloat("softPMin", softPMin);
+        tag.putFloat("softPMax", softPMax);
+        tag.putFloat("softDPMin", softDPMin);
+        tag.putFloat("softDPMax", softDPMax);
+        tag.putInt("manualTicks", manualTicksRemaining);
         ListTag forcings = new ListTag();
         for (AtmosphericForcing f : activeForcings) forcings.add(f.save());
         tag.put("Forcings", forcings);
     }
 
     public void load(CompoundTag tag) {
-        pressure    = tag.contains("pressure")    ? tag.getFloat("pressure")    : P_NOMINAL;
+        pressure = tag.contains("pressure") ? tag.getFloat("pressure") : P_NOMINAL;
         pressureVel = tag.contains("pressureVel") ? tag.getFloat("pressureVel") : 0f;
-        dewPoint    = tag.contains("dewPoint")    ? tag.getFloat("dewPoint")    : 8f;
+        dewPoint = tag.contains("dewPoint") ? tag.getFloat("dewPoint") : 8f;
         dewPointVel = tag.contains("dewPointVel") ? tag.getFloat("dewPointVel") : 0f;
-        airTemp     = tag.contains("airTemp")     ? tag.getFloat("airTemp")     : Float.NaN;
-        softPMin  = tag.contains("softPMin")  ? tag.getFloat("softPMin")  : NO_BOUND_MIN;
-        softPMax  = tag.contains("softPMax")  ? tag.getFloat("softPMax")  : NO_BOUND_MAX;
+        airTemp = tag.contains("airTemp") ? tag.getFloat("airTemp") : Float.NaN;
+        softPMin  = tag.contains("softPMin") ? tag.getFloat("softPMin") : NO_BOUND_MIN;
+        softPMax  = tag.contains("softPMax") ? tag.getFloat("softPMax") : NO_BOUND_MAX;
         softDPMin = tag.contains("softDPMin") ? tag.getFloat("softDPMin") : NO_BOUND_MIN;
         softDPMax = tag.contains("softDPMax") ? tag.getFloat("softDPMax") : NO_BOUND_MAX;
         manualTicksRemaining = tag.contains("manualTicks") ? tag.getInt("manualTicks") : 0;

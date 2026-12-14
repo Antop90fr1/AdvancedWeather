@@ -23,6 +23,21 @@ public class AWSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> BLIZZARD = SOUNDS.register("blizzard",
             () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath("advancedweather", "blizzard")));
 
+    public static final DeferredHolder<SoundEvent, SoundEvent> HELLFIRE = SOUNDS.register("hellfire",
+            () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath("advancedweather", "hellfire")));
+
+    public static final DeferredHolder<SoundEvent, SoundEvent> GEIGER_VOID_STORM = SOUNDS.register("geiger_void_storm",
+            () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath("advancedweather", "geiger_void_storm")));
+
+    public static final DeferredHolder<SoundEvent, SoundEvent> BIZARRE_WIND = SOUNDS.register("bizarre_wind",
+            () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath("advancedweather", "bizarre_wind")));
+
+    public static final DeferredHolder<SoundEvent, SoundEvent> ENDERSTORM = SOUNDS.register("enderstorm",
+            () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath("advancedweather", "enderstorm")));
+
+    public static final DeferredHolder<SoundEvent, SoundEvent> BIZARRE_THUNDER = SOUNDS.register("bizarre_thunder",
+            () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath("advancedweather", "bizarre_thunder")));
+
     public static void register(IEventBus modEventBus) {
         SOUNDS.register(modEventBus);
     }

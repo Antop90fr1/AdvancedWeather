@@ -25,7 +25,7 @@ in vec3 AwFrostLight;
 float awFrostHash(vec3 p) {
     p = fract(p * 0.1031);
     p += dot(p, p.zyx + 31.32);
-    return fract((p.x + p.y) * p.z);
+    return max(fract((p.x + p.y) * p.z), 1.0e-4);
 }
 
 float awFrostPatch(vec3 cell, float period) {
@@ -59,9 +59,26 @@ void tail() {
         float awUnder = 1.0 - smoothstep(-0.75, -0.35, awNormal.y);
         float awSolid = max(step(0.99, color.a), step(0.05, _material_alpha_cutoff(v_Material)));
 
-        vec3 awTexel = mod(floor((AwFrostPos + AwFrostCam - awNormal * 0.02) * 16.0), 4096.0);
         vec3 awGrid = AwFrostPos + AwFrostCam;
         vec2 awAtlasSize = vec2(textureSize(u_BlockTex, 0));
+        vec2 awUvAcross = dFdx(v_TexCoord);
+        vec2 awUvDown = dFdy(v_TexCoord);
+        vec2 awAtlasTexel = floor(v_TexCoord * awAtlasSize);
+        float awMisaligned = 1.0 - step(0.98, max(max(abs(awNormal.x), abs(awNormal.y)), abs(awNormal.z)));
+        vec3 awCentre = awGrid;
+        vec3 awSpriteMiddle = awGrid;
+        float awUvDet = awUvAcross.x * awUvDown.y - awUvAcross.y * awUvDown.x;
+        if (awMisaligned > 0.5 && abs(awUvDet) > 0.02 * length(awUvAcross) * length(awUvDown)) {
+            vec3 awPerU = (awUvDown.y * awAcross - awUvAcross.y * awDown) / awUvDet;
+            vec3 awPerV = (awUvAcross.x * awDown - awUvDown.x * awAcross) / awUvDet;
+            vec2 awToCentre = (awAtlasTexel + 0.5) / awAtlasSize - v_TexCoord;
+            vec2 awToMiddle = (floor(awAtlasTexel / 16.0) * 16.0 + 8.0) / awAtlasSize - v_TexCoord;
+            awCentre = awGrid + awPerU * awToCentre.x + awPerV * awToCentre.y;
+            awSpriteMiddle = awGrid + awPerU * awToMiddle.x + awPerV * awToMiddle.y;
+        }
+        vec3 awTexel = mod(floor((awCentre - awNormal * 0.02) * 16.0), 4096.0);
+        vec3 awKey = mix(awTexel, vec3(mod(awAtlasTexel.x, 4096.0), awTexel.y,
+                mod(dot(mod(floor(awSpriteMiddle), 256.0), vec3(7.0, 61.0, 131.0)), 4096.0)), awMisaligned);
         float awSky = AwFrostOpen.x;
         float awTopOpen = AwFrostOpen.y;
         float awUnderLayer = 0.0;
@@ -115,7 +132,7 @@ void tail() {
                 * (1.0 - max(awFrostInside(v_TexCoord, AwWaterSprite), awFrostInside(v_TexCoord, AwWaterFlowSprite)));
         awSky *= awWarmth;
         awDrift *= awWarmth;
-        float awGrain = awFrostHash(awTexel);
+        float awGrain = awFrostHash(awKey);
         float awBlotch = awFrostPatch(awTexel / 16.0, 256.0);
         float awPatch = mix(0.5, awBlotch, awDetail);
         vec3 awSurface = color.rgb;
@@ -128,10 +145,10 @@ void tail() {
         float awLuma = dot(awSurface, vec3(0.299, 0.587, 0.114));
 
         awSurface = mix(awSurface, vec3(awLuma) * vec3(0.82, 0.96, 1.15), 0.4 * awOpen);
-        float awThick = mix(0.34, 0.68, mix(0.55, awFrostHash(awTexel + 19.0), awDetail));
+        float awThick = mix(0.34, 0.68, mix(0.55, awFrostHash(awKey + 19.0), awDetail));
         awSurface = mix(awSurface, vec3(0.70, 0.86, 1.0) * awLight, awThick * awIce);
 
-        float awGlint = step(0.975, awFrostHash(awTexel + 71.0)) * awIce * awDetail
+        float awGlint = step(0.975, awFrostHash(awKey + 71.0)) * awIce * awDetail
                 * pow(max(sin(AwFrost.z + awGrain * 6.2832 + dot(AwFrostPos, vec3(1.7, 2.3, 1.1))), 0.0), 10.0);
         float awGraze = pow(1.0 - abs(dot(awNormal, normalize(AwFrostPos))), 4.0) * awOpen;
         awSurface += awLight * (vec3(0.75, 0.85, 1.0) * 0.7 * awGlint + vec3(0.5, 0.65, 0.85) * 0.3 * awGraze);
@@ -147,16 +164,14 @@ void tail() {
         float awDustFall = awSnowFall * max(mix(AwSnow.y, 1.0, awTop), AwFrostOpen.y * awPlantShare * (1.0 - awUnder));
         float awDustCover = clamp(awDustFall * 2.2 - awSnowBlotch * 1.2, 0.0, 1.0)
                 * (1.0 - 0.3 * mix(0.4, 1.0, awDetail) * smoothstep(0.66, 0.8, awSnowLie)) * AwSnowMost.x;
-        float awDust = mix(awDustCover, step(awFrostHash(awTexel + 37.0), awDustCover), awDetail);
+        float awDust = mix(awDustCover, step(awFrostHash(awKey + 37.0), awDustCover), awDetail);
         float awPlaster = AwSnowWind.z * clamp(dot(awNormal.xz, AwSnowWind.xy), 0.0, 1.0) * max(awSky, awDrift)
                 * (1.0 - awTop) * (1.0 - awUnder);
         float awDrifted = 0.8 * length(AwSnowWind.xy) * awDrift * awTop;
         float awWindShare = (awPlaster + awDrifted) * (1.0 - awSnowy) * (0.4 + 1.2 * awBlotch)
                 * clamp(awLying / max(AwSnow.x, 0.001), 0.0, 1.0);
-        awDust = max(awDust, mix(awWindShare, step(awFrostHash(awTexel + 97.0), awWindShare), awDetail));
+        awDust = max(awDust, mix(awWindShare, step(awFrostHash(awKey + 97.0), awWindShare), awDetail));
 
-        vec2 awUvAcross = dFdx(v_TexCoord);
-        vec2 awUvDown = dFdy(v_TexCoord);
         float awAA = dot(awAcross, awAcross);
         float awAD = dot(awAcross, awDown);
         float awDD = dot(awDown, awDown);
@@ -167,7 +182,7 @@ void tail() {
             awRise = abs(awSlope.x) > abs(awSlope.y) ? vec2(sign(awSlope.x), 0.0) : vec2(0.0, sign(awSlope.y));
         }
         vec2 awTexelStep = awRise / awAtlasSize;
-        float awRow = mod(awTexel.y, 16.0);
+        float awRow = mod(awKey.y, 16.0);
         float awCapFall = awSnowFall * (1.0 - awTop) * (1.0 - awUnder) * AwSnowMost.x;
         float awCapFirst = awCapFall * 0.85 * (1.0 - awUnderLayer);
         float awCapSecond = awCapFall * 0.35 * (1.0 - awUnderLayer);
@@ -179,18 +194,18 @@ void tail() {
             awGapHigher = (1.0 - step(13.5, awRow)) * step(textureLod(u_BlockTex, v_TexCoord + 2.0 * awTexelStep, 0.0).a, 0.5);
             awHoleBelow = step(textureLod(u_BlockTex, v_TexCoord - awTexelStep, 0.0).a, 0.5);
         }
-        float awCapHere = awGapAbove * step(awFrostHash(awTexel + 37.0), awCapFirst);
-        float awCapLow = (1.0 - awGapAbove) * awGapHigher * step(awFrostHash(awTexel + vec3(0.0, 1.0, 0.0) + 37.0), awCapFirst)
-                * step(awFrostHash(awTexel + 43.0), awCapSecond);
+        float awCapHere = awGapAbove * step(awFrostHash(awKey + 37.0), awCapFirst);
+        float awCapLow = (1.0 - awGapAbove) * awGapHigher * step(awFrostHash(awKey + vec3(0.0, 1.0, 0.0) + 37.0), awCapFirst)
+                * step(awFrostHash(awKey + 43.0), awCapSecond);
         float awDrop = 15.0 - awRow;
-        vec3 awStrand = vec3(awTexel.x, floor(awTexel.y / 16.0), awTexel.z);
+        vec3 awStrand = vec3(awKey.x, floor(awKey.y / 16.0), awKey.z);
         float awFringeDepth = floor(awCapFall * (1.5 + 2.5 * awFrostHash(awStrand + 23.0)))
                 + 2.0 * step(0.85, awFrostHash(awStrand + 29.0)) * step(0.5, awCapFall);
         float awFringe = awTopOpen * (1.0 - awUnderLayer) * step(awDrop + 0.5, awFringeDepth);
         float awFringeTone = awFringe * (step(awFringeDepth - 1.5, awDrop) * mix(0.5, 1.0, step(1.5, awFringeDepth))
                 + 0.5 * step(awFringeDepth - 2.5, awDrop) * (1.0 - step(awFringeDepth - 1.5, awDrop)));
         float awCap = mix(awCapFall * (0.3 * AwFrostOpen.y + 0.15 * awTopOpen) * (1.0 - awUnderLayer), max(awCapHere + awCapLow, awFringe), awDetail);
-        vec3 awBelow = awTexel - vec3(0.0, 1.0, 0.0);
+        vec3 awBelow = awKey - vec3(0.0, 1.0, 0.0);
         float awBelowSnowy = (1.0 - step(awRow, 0.5)) * (1.0 - awHoleBelow) * step(awFrostHash(awBelow + 43.0), awCapSecond);
         float awEdgeRamp = smoothstep(0.4, 0.85, awSnowFall) * AwSnowEdge.a * awDetail;
         float awEdge = mix(max(awCapLow, 0.5 * awCapHere * (1.0 - awBelowSnowy)), awFringeTone, awFringe) * awEdgeRamp;
@@ -198,11 +213,11 @@ void tail() {
         float awDeepLeft = 1.0 - awSnowFall * awTop;
         float awDeepCover = clamp((0.68 * (1.0 - awDeepLeft * awDeepLeft) - 0.13 - awSnowLie) * 4.0 + 0.5, 0.0, 1.0);
         awDeepCover = smoothstep(0.25, 0.75, awDeepCover);
-        float awDeep = mix(awDeepCover, step(awFrostHash(awTexel + 61.0), awDeepCover), awDetail) * AwSnowMost.y;
+        float awDeep = mix(awDeepCover, step(awFrostHash(awKey + 61.0), awDeepCover), awDetail) * AwSnowMost.y;
         float awRim = 0.0;
         if (awTop > 0.5 && awEdgeRamp > 0.0) {
-            vec3 awWest = awTexel - vec3(1.0, 0.0, 0.0);
-            vec3 awNorth = awTexel - vec3(0.0, 0.0, 1.0);
+            vec3 awWest = awKey - vec3(1.0, 0.0, 0.0);
+            vec3 awNorth = awKey - vec3(0.0, 0.0, 1.0);
             float awWestSnowy = max(step(awFrostHash(awWest + 37.0), awDustCover), step(awFrostHash(awWest + 61.0), awDeepCover * AwSnowMost.y));
             float awNorthSnowy = max(step(awFrostHash(awNorth + 37.0), awDustCover), step(awFrostHash(awNorth + 61.0), awDeepCover * AwSnowMost.y));
             awRim = 0.5 * (1.0 - min(awWestSnowy, awNorthSnowy)) * awEdgeRamp;
@@ -210,11 +225,12 @@ void tail() {
 
         float awFlat = step(max(abs(awNormal.x), abs(awNormal.z)), abs(awNormal.y));
         float awAlongZ = (1.0 - awFlat) * step(abs(awNormal.z), abs(awNormal.x));
-        vec3 awWithin = mod(awTexel, 16.0);
+        vec3 awWithin = mod(awKey, 16.0);
+        awWithin.z = mix(awWithin.z, awWithin.x, awMisaligned);
         vec2 awSnowTexel = mix(mix(vec2(awWithin.x, 15.0 - awWithin.y), vec2(awWithin.z, 15.0 - awWithin.y), awAlongZ), awWithin.xz, awFlat);
         vec2 awSnowAcross = mix(mix(vec2(awAcross.x, -awAcross.y), vec2(awAcross.z, -awAcross.y), awAlongZ), awAcross.xz, awFlat);
         vec2 awSnowDown = mix(mix(vec2(awDown.x, -awDown.y), vec2(awDown.z, -awDown.y), awAlongZ), awDown.xz, awFlat);
-        float awTurn = floor(awFrostHash(floor(awTexel / 16.0) + 11.0) * 4.0);
+        float awTurn = floor(awFrostHash(floor(awKey / 16.0) + 11.0) * 4.0);
         vec2 awSnowTurned = mix(awSnowTexel, vec2(15.0 - awSnowTexel.y, awSnowTexel.x), step(0.5, mod(awTurn, 2.0)));
         awSnowTurned = mix(awSnowTurned, vec2(15.0) - awSnowTurned, step(1.5, awTurn));
         vec2 awSnowSize = AwSnowSprite.zw - AwSnowSprite.xy;
@@ -223,15 +239,15 @@ void tail() {
 
         float awShade = 0.6 + 0.2 * abs(awNormal.z) + (0.4 - 0.2 * abs(awNormal.z)) * clamp(awNormal.y, 0.0, 1.0);
         awShade = mix(awShade, 1.0, AwFrostOpen.y * (1.0 - AwFrostOpen.z));
-        float awSnowGlint = step(0.988, awFrostHash(awTexel + 89.0)) * awDetail
+        float awSnowGlint = step(0.988, awFrostHash(awKey + 89.0)) * awDetail
                 * pow(max(sin(AwFrost.z + awGrain * 6.2832 + dot(AwFrostPos, vec3(1.3, 1.9, 0.9))), 0.0), 12.0);
-        vec3 awDustLook = mix(AwSnowTint.rgb * (0.95 + 0.05 * awSnowBlotch + 0.04 * awDetail * (2.0 * awFrostHash(awTexel + 53.0) - 1.0)),
+        vec3 awDustLook = mix(AwSnowTint.rgb * (0.95 + 0.05 * awSnowBlotch + 0.04 * awDetail * (2.0 * awFrostHash(awKey + 53.0) - 1.0)),
                 awSnowTexture * (0.95 + 0.04 * awSnowBlotch), AwSnowEdge.a);
         vec3 awDeepLook = awSnowTexture * (0.95 + 0.04 * awSnowBlotch + 0.04 * awSnowSwell);
         vec3 awSnowLit = AwFrostLight * awShade;
-        float awLeafFace = AwSnowLeaves * AwFrostOpen.z * mix(1.0, 0.3, awUnder);
+        float awLeafFace = AwSnowLeaves * AwFrostOpen.y * mix(1.0, 0.3, awUnder);
         float awLeafShare = awLeafFace * smoothstep(0.15, 0.6, awSnowFall);
-        float awLeafSnow = mix(awLeafShare, step(awFrostHash(awTexel + 113.0), awLeafShare), awDetail);
+        float awLeafSnow = mix(awLeafShare, step(awFrostHash(awKey + 113.0), awLeafShare), awDetail);
         float awLeafLuma = dot(texture(u_BlockTex, v_TexCoord).rgb, vec3(0.299, 0.587, 0.114));
         vec3 awLeafLook = mix(AwSnowEdge.rgb, vec3(0.96, 0.98, 1.0), smoothstep(0.28, 0.62, awLeafLuma));
         awSurface = mix(awSurface, (awLeafLook + AwSnowTint.a * awSnowGlint) * awSnowLit, awLeafSnow);

@@ -65,35 +65,29 @@ public class AWItems {
             .model((ctx, prov) -> {})
             .register();
 
-    public static final ItemEntry<InfoItem> DIAL = AWRegistrate.get()
-            .item("dial", p -> new InfoItem(p,
-                    "advancedweather.item_tooltip.dial"))
+    public static final ItemEntry<Item> DIAL = AWRegistrate.get()
+            .item("dial", Item::new)
             .properties(p -> p.stacksTo(16))
             .register();
 
-    public static final ItemEntry<InfoItem> RAW_CINNABAR = AWRegistrate.get()
-            .item("raw_cinnabar", p -> new InfoItem(p,
-                    "advancedweather.item_tooltip.raw_cinnabar"))
+    public static final ItemEntry<Item> RAW_CINNABAR = AWRegistrate.get()
+            .item("raw_cinnabar", Item::new)
             .register();
 
-    public static final ItemEntry<InfoItem> CINNABAR_DUST = AWRegistrate.get()
-            .item("cinnabar_dust", p -> new InfoItem(p,
-                    "advancedweather.item_tooltip.cinnabar_dust"))
+    public static final ItemEntry<Item> CINNABAR_DUST = AWRegistrate.get()
+            .item("cinnabar_dust", Item::new)
             .register();
 
-    public static final ItemEntry<InfoItem> WASHED_CINNABAR_DUST = AWRegistrate.get()
-            .item("washed_cinnabar_dust", p -> new InfoItem(p,
-                    "advancedweather.item_tooltip.washed_cinnabar_dust"))
+    public static final ItemEntry<Item> WASHED_CINNABAR_DUST = AWRegistrate.get()
+            .item("washed_cinnabar_dust", Item::new)
             .register();
 
-    public static final ItemEntry<InfoItem> ALUMINA = AWRegistrate.get()
-            .item("alumina", p -> new InfoItem(p,
-                    "advancedweather.item_tooltip.alumina"))
+    public static final ItemEntry<Item> ALUMINA = AWRegistrate.get()
+            .item("alumina", Item::new)
             .register();
 
-    public static final ItemEntry<InfoItem> ALUMINA_CARBON_MIX = AWRegistrate.get()
-            .item("alumina_carbon_mix", p -> new InfoItem(p,
-                    "advancedweather.item_tooltip.alumina_carbon_mix"))
+    public static final ItemEntry<Item> ALUMINA_CARBON_MIX = AWRegistrate.get()
+            .item("alumina_carbon_mix", Item::new)
             .register();
 
     public static final ItemEntry<InfoItem> ALUMINUM_INGOT = AWRegistrate.get()

@@ -22,6 +22,7 @@ import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.*;
+import net.minecraft.world.level.ItemLike;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
@@ -52,10 +53,39 @@ public class AWJeiPlugin implements IModPlugin {
         registration.addRecipes(AmalgamationCategory.TYPE, AmalgamationRecipe.all());
         registration.addRecipes(RecipeTypes.CRAFTING, kiteExamples());
 
-        registration.addIngredientInfo(
-                new ItemStack(AWItems.KITE_ITEM.get()),
-                VanillaTypes.ITEM_STACK,
-                Component.translatable("advancedweather.jei.info.kite"));
+        info(registration, "cinnabar", AWBlocks.CINNABAR_ORE.get(), AWBlocks.DEEPSLATE_CINNABAR_ORE.get(),
+                AWItems.RAW_CINNABAR.get());
+        info(registration, "cinnabar_dust", AWItems.CINNABAR_DUST.get());
+        info(registration, "washed_cinnabar_dust", AWItems.WASHED_CINNABAR_DUST.get());
+        info(registration, "vials", AWItems.EMPTY_VIAL.get(), AWItems.MERCURY_VIAL.get());
+        info(registration, "bauxite", AWBlocks.BAUXITE_SOIL.get(), AWBlocks.BAUXITE_ROCK.get());
+        info(registration, "horsehair", AWItems.HORSEHAIR.get(), AWItems.SENSITIVE_FIBER.get());
+        info(registration, "crystals", AWItems.DORMANT_CRYSTAL.get(), AWItems.RAIN_CRYSTAL.get(),
+                AWItems.FIRE_CRYSTAL.get(), AWItems.FROST_CRYSTAL.get(), AWItems.CLEAR_CRYSTAL.get(),
+                AWBlocks.ALUMINUM_BLOCK.get());
+        info(registration, "seeding_rocket", AWItems.SEEDING_ROCKET_RAIN.get(), AWItems.SEEDING_ROCKET_CLEAR.get(),
+                AWItems.SEEDING_ROCKET_FROST.get(), AWItems.SEEDING_ROCKET_WARM.get());
+        info(registration, "calibration", AWBlocks.CALIBRATION_BENCH.get(), AWItems.SPRING.get(),
+                AWItems.CUP_ROTOR.get(), AWItems.SENSITIVE_FIBER.get());
+        info(registration, "portable", AWItems.PORTABLE_THERMOMETER.get(), AWItems.PORTABLE_BAROMETER.get(),
+                AWItems.PORTABLE_HYGROMETER.get(), AWItems.PORTABLE_ANEMOMETER.get());
+        info(registration, "sensors", AWBlocks.THERMOMETER.get(), AWBlocks.BAROMETER.get(),
+                AWBlocks.HYGROMETER.get(), AWBlocks.ANEMOMETER.get());
+        info(registration, "weather_station", AWBlocks.WEATHER_STATION.get(), AWItems.CALIBRATION_TOOL.get());
+        info(registration, "weather_archive", AWBlocks.WEATHER_ARCHIVE.get(), AWItems.WEATHER_REPORT.get());
+        info(registration, "weather_almanac", AWItems.WEATHER_ALMANAC.get());
+        info(registration, "auto_sampler", AWBlocks.AUTO_SAMPLER.get());
+        info(registration, "weather_detector", AWBlocks.WEATHER_DETECTOR.get());
+        info(registration, "kite", AWItems.KITE_ITEM.get());
+    }
+
+    private static void info(IRecipeRegistration registration, String id, ItemLike... items) {
+        List<ItemStack> stacks = new ArrayList<>();
+        for (ItemLike item : items) {
+            stacks.add(new ItemStack(item));
+        }
+        registration.addIngredientInfo(stacks, VanillaTypes.ITEM_STACK,
+                Component.translatable("advancedweather.jei.info." + id));
     }
 
     @Override

@@ -1,6 +1,7 @@
 package net.antopfr.advancedweather.mixin.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.antopfr.advancedweather.client.cloud.CloudState;
 import net.antopfr.advancedweather.client.state.WeatherlessDimension;
 import net.antopfr.advancedweather.compat.iris.IrisCompat;
 import net.minecraft.client.Minecraft;
@@ -21,7 +22,7 @@ public class DeleteCloudsMixin {
     )
     private void cancelVanillaClouds(PoseStack poseStack, Matrix4f modelMatrix, Matrix4f projectionMatrix, float partialTick, double camX, double camY, double camZ, CallbackInfo ci) {
         ClientLevel level = Minecraft.getInstance().level;
-        if (level == null || IrisCompat.shaderPackInUse() || WeatherlessDimension.off()) return;
+        if (level == null || IrisCompat.shaderPackInUse() || WeatherlessDimension.off() || !CloudState.ours()) return;
 
         ci.cancel();
     }

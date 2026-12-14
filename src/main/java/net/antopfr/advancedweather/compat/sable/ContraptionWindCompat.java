@@ -2,6 +2,7 @@ package net.antopfr.advancedweather.compat.sable;
 
 import dev.ryanhcode.sable.api.block.BlockEntitySubLevelActor;
 import dev.ryanhcode.sable.api.block.propeller.BlockEntitySubLevelPropellerActor;
+import dev.ryanhcode.sable.api.physics.force.QueuedForceGroup;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.api.physics.mass.MassData;
 import dev.ryanhcode.sable.api.sublevel.ServerSubLevelContainer;
@@ -15,18 +16,24 @@ import dev.ryanhcode.sable.sublevel.system.SubLevelPhysicsSystem;
 import net.antopfr.advancedweather.config.AWCommonConfig;
 import net.antopfr.advancedweather.weather.wind.WindField;
 import net.antopfr.advancedweather.weather.wind.WindSample;
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3d;
 import org.joml.Vector3dc;
 
+import java.util.Map;
+import java.util.WeakHashMap;
+
 public final class ContraptionWindCompat {
 
     private static final double DRAG_COEFF = 0.09;
-
-    private static final double AREA_PER_SURFACE = 1.0;
     private static final double HULL_AREA_FACTOR = 0.15;
+    private static final double SMOOTHING_SECONDS = 3.0;
+    private static final double MAX_ALTITUDE_FACTOR = 1.3;
+
+    private static final Vector3d VELOCITY = new Vector3d();
+    private static final Vector3dc NO_SPIN = new Vector3d();
+    private static final Map<ServerSubLevel, Vector3d> FELT_WIND = new WeakHashMap<>();
 
     public static void register() {
         SableEventPlatform.INSTANCE.onPhysicsTick(ContraptionWindCompat::onPhysicsTick);
@@ -34,6 +41,8 @@ public final class ContraptionWindCompat {
 
     private static void onPhysicsTick(SubLevelPhysicsSystem system, double timeStep) {
         if (!AWCommonConfig.get().windAffectsContraptions) return;
+        double strength = AWCommonConfig.get().contraptionWindStrength;
+        if (strength <= 0.0) return;
 
         ServerLevel level = system.getLevel();
         SubLevelContainer c = SubLevelContainer.getContainer(level);
@@ -43,7 +52,7 @@ public final class ContraptionWindCompat {
         Vec3 prevailing = WindField.prevailingDirection(level, 0f);
 
         for (ServerSubLevel sub : container.getAllSubLevels()) {
-            if (!isAerodynamic(sub)) continue;
+            if (sub.isRemoved() || !isAerodynamic(sub)) continue;
 
             RigidBodyHandle handle = RigidBodyHandle.of(sub);
             if (!handle.isValid()) continue;
@@ -52,27 +61,48 @@ public final class ContraptionWindCompat {
             if (mass.isInvalid()) continue;
 
             Vector3dc position = sub.logicalPose().position();
-            WindSample air = WindField.sample(level, prevailing, position.x(), position.y(), position.z(), 0f);
-            double speed = air.speedKmh() / 3.6;
-            Vector3d windWorld = new Vector3d(air.direction().x * speed, 0.0, air.direction().z * speed);
+            Vector3d wind = feltWind(level, prevailing, sub, position, timeStep);
+            double speed = wind.length();
+            if (speed < 0.01) continue;
 
-            Vector3d vel = handle.getLinearVelocity(new Vector3d());
-            Vector3d rel = new Vector3d(windWorld).sub(vel.x, 0.0, vel.z);
-            double relSpeed = rel.length();
-            if (relSpeed < 0.01) continue;
+            handle.getLinearVelocity(VELOCITY);
+            push(level, sub, mass, position, wind, speed, timeStep, strength);
+        }
+    }
 
-            double pressure = DimensionPhysicsData.getAirPressure(level, position);
+    private static Vector3d feltWind(ServerLevel level, Vec3 prevailing, ServerSubLevel sub,
+                                     Vector3dc position, double timeStep) {
+        WindSample air = WindField.sample(level, prevailing, position.x(), position.y(), position.z(), 0f);
+        double altitude = WindField.altitudeFactor(level, position.y());
+        double speed = air.speedKmh() / 3.6 * Math.min(altitude, MAX_ALTITUDE_FACTOR) / altitude;
 
-            Vector3d localWind = sub.logicalPose().orientation()
-                    .transformInverse(rel.normalize(new Vector3d()));
+        Vector3d felt = FELT_WIND.computeIfAbsent(sub, s -> new Vector3d());
+        double follow = 1.0 - Math.exp(-timeStep / SMOOTHING_SECONDS);
+        felt.x += (air.direction().x * speed - felt.x) * follow;
+        felt.z += (air.direction().z * speed - felt.z) * follow;
+        return felt;
+    }
 
-            double force = DRAG_COEFF * exposedArea(sub, localWind) * relSpeed * relSpeed * pressure
-                    * AWCommonConfig.get().contraptionWindStrength;
+    private static void push(ServerLevel level, ServerSubLevel sub, MassData mass, Vector3dc position,
+                             Vector3d wind, double speed, double timeStep, double strength) {
+        double towardsX = wind.x / speed;
+        double towardsZ = wind.z / speed;
+        double slack = 1.0 - (VELOCITY.x * towardsX + VELOCITY.z * towardsZ) / speed;
+        if (slack <= 0.0) return;
+        slack = Math.min(slack, 1.0);
 
-            Vector3d localImpulse = new Vector3d(localWind).mul(force * timeStep);
+        Vector3d localWind = sub.logicalPose().orientation()
+                .transformInverse(new Vector3d(towardsX, 0.0, towardsZ));
+        double pressure = DimensionPhysicsData.getAirPressure(level, position);
+        double force = DRAG_COEFF * hullArea(sub, localWind) * speed * speed * slack * slack * pressure * strength;
+        Vector3d impulse = localWind.mul(force * timeStep);
 
-            sub.getOrCreateQueuedForceGroup(AWForceGroups.WIND.get())
-                    .applyAndRecordPointForce(centerOfPressure(sub), localImpulse);
+        QueuedForceGroup group = sub.getOrCreateQueuedForceGroup(AWForceGroups.WIND.get());
+        group.getForceTotal().applyLinearAndAngularImpulse(impulse, NO_SPIN);
+
+        if (sub.isTrackingIndividualQueuedForces()) {
+            Vector3dc com = mass.getCenterOfMass();
+            if (com != null) group.recordPointForce(new Vector3d(com), new Vector3d(impulse));
         }
     }
 
@@ -89,8 +119,7 @@ public final class ContraptionWindCompat {
         return false;
     }
 
-    private static double exposedArea(ServerSubLevel sub, Vector3d localWind) {
-        int surfaces = sub.getPlot().getLiftProviders().size();
+    private static double hullArea(ServerSubLevel sub, Vector3d localWind) {
         BoundingBox3ic bounds = sub.getPlot().getBoundingBox();
         double sizeX = bounds.maxX() - bounds.minX() + 1;
         double sizeY = bounds.maxY() - bounds.minY() + 1;
@@ -98,22 +127,6 @@ public final class ContraptionWindCompat {
         double silhouette = Math.abs(localWind.x) * sizeY * sizeZ
                 + Math.abs(localWind.y) * sizeX * sizeZ
                 + Math.abs(localWind.z) * sizeX * sizeY;
-        return surfaces * AREA_PER_SURFACE + silhouette * HULL_AREA_FACTOR;
-    }
-
-    private static Vector3d centerOfPressure(ServerSubLevel sub) {
-        var providers = sub.getPlot().getLiftProviders();
-
-        if (providers.isEmpty()) {
-            Vector3dc com = sub.getMassTracker().getCenterOfMass();
-            return com != null ? new Vector3d(com) : new Vector3d();
-        }
-
-        Vector3d sum = new Vector3d();
-        for (var ctx : providers) {
-            BlockPos p = ctx.pos();
-            sum.add(p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5);
-        }
-        return sum.div(providers.size());
+        return silhouette * HULL_AREA_FACTOR;
     }
 }

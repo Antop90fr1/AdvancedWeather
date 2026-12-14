@@ -9,6 +9,7 @@ import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import net.antopfr.advancedweather.AdvancedWeather;
+import net.antopfr.advancedweather.client.sound.AWSounds;
 import net.antopfr.advancedweather.client.wind.ClientWind;
 import net.antopfr.advancedweather.weather.StormApproach;
 import net.antopfr.advancedweather.weather.WeatherTypes;
@@ -16,6 +17,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.FastColor;
@@ -65,20 +67,34 @@ public final class DistantStorm {
     private static final int NETHER_LIGHTNING = 0xFF9A5A;
     private static final int END_LIGHTNING = 0xC88CFF;
 
+    private static final float END_THUNDER_PITCH = 0.8f;
+
     private static final class Rumble {
         private int ticksLeft;
+        private final SoundEvent sound;
         private final float volume;
         private final float pitch;
         private final float x;
         private final float z;
 
-        private Rumble(int ticksLeft, float volume, float pitch, float x, float z) {
+        private Rumble(int ticksLeft, SoundEvent sound, float volume, float pitch, float x, float z) {
             this.ticksLeft = ticksLeft;
+            this.sound = sound;
             this.volume = volume;
             this.pitch = pitch;
             this.x = x;
             this.z = z;
         }
+    }
+
+    public static SoundEvent thunder(WeatherTypes.Dimension dimension) {
+        return dimension == WeatherTypes.Dimension.OVERWORLD
+                ? SoundEvents.LIGHTNING_BOLT_THUNDER
+                : AWSounds.BIZARRE_THUNDER.get();
+    }
+
+    public static float thunderPitch(WeatherTypes.Dimension dimension) {
+        return dimension == WeatherTypes.Dimension.END ? END_THUNDER_PITCH : 1f;
     }
 
     private static final RandomSource RANDOM = RandomSource.create();
@@ -145,9 +161,9 @@ public final class DistantStorm {
 
         int delay = Math.round(away * SPEED / SOUND_SPEED);
         float volume = Mth.lerp(near, 0.25f, 1f);
-        float depth = storm == WeatherTypes.NETHERSTORM ? 0.8f : 1f;
-        float pitch = (Mth.lerp(near, 0.55f, 0.85f) + RANDOM.nextFloat() * 0.1f) * depth;
-        rumbles.add(new Rumble(delay, volume, pitch, flashX, flashZ));
+        WeatherTypes.Dimension dimension = storm.dimension();
+        float pitch = (Mth.lerp(near, 0.55f, 0.85f) + RANDOM.nextFloat() * 0.1f) * thunderPitch(dimension);
+        rumbles.add(new Rumble(delay, thunder(dimension), volume, pitch, flashX, flashZ));
     }
 
     private static void rumble(Minecraft mc) {
@@ -158,7 +174,7 @@ public final class DistantStorm {
             pending.remove();
             if (player == null) continue;
 
-            mc.getSoundManager().play(new SimpleSoundInstance(SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.WEATHER,
+            mc.getSoundManager().play(new SimpleSoundInstance(rumble.sound, SoundSource.WEATHER,
                     rumble.volume, rumble.pitch, RandomSource.create(),
                     player.getX() + rumble.x * RUMBLE_AT, player.getEyeY() + 2.0, player.getZ() + rumble.z * RUMBLE_AT));
         }

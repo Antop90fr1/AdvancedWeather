@@ -1,0 +1,16 @@
+{
+  "entity.lightning_bolt.impact": {
+    "sounds": [
+      {
+        "name": "advancedweather:thunder_strike1",
+        "pitch": 1.65,
+        "weight": 4
+      },
+      {
+        "name": "advancedweather:thunder_strike2",
+        "pitch": 1.65,
+        "weight": 4
+      }
+    ]
+  }
+}

@@ -38,5 +38,54 @@
         "stream": true
       }
     ]
+  },
+  "hellfire": {
+    "subtitle": "subtitles.advancedweather.hellfire",
+    "sounds": [
+      {
+        "name": "advancedweather:hellfire",
+        "volume": 0.5,
+        "stream": true
+      }
+    ]
+  },
+  "geiger_void_storm": {
+    "subtitle": "subtitles.advancedweather.geiger_void_storm",
+    "sounds": [
+      {
+        "name": "advancedweather:geiger_void_storm",
+        "volume": 0.5,
+        "stream": true
+      }
+    ]
+  },
+  "bizarre_wind": {
+    "subtitle": "subtitles.advancedweather.bizarre_wind",
+    "sounds": [
+      {
+        "name": "advancedweather:bizarre_wind",
+        "volume": 0.6,
+        "stream": true
+      }
+    ]
+  },
+  "enderstorm": {
+    "subtitle": "subtitles.advancedweather.enderstorm",
+    "sounds": [
+      {
+        "name": "advancedweather:enderstorm",
+        "volume": 0.4,
+        "stream": true
+      }
+    ]
+  },
+  "bizarre_thunder": {
+    "subtitle": "subtitles.advancedweather.bizarre_thunder",
+    "sounds": [
+      {
+        "name": "advancedweather:bizarre_thunder",
+        "volume": 0.5
+      }
+    ]
   }
 }

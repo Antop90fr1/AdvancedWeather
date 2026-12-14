@@ -4,8 +4,10 @@ import net.antopfr.advancedweather.client.state.ClientAtmosphereState;
 import net.antopfr.advancedweather.client.state.ClientWeatherState;
 import net.antopfr.advancedweather.client.state.WeatherlessDimension;
 import net.antopfr.advancedweather.config.AWClientConfig;
+import net.antopfr.advancedweather.util.ModLoaded;
 import net.antopfr.advancedweather.weather.BiomeFogData;
 import net.antopfr.advancedweather.weather.CloudShape;
+import net.antopfr.advancedweather.weather.DimensionProfile;
 import net.antopfr.advancedweather.weather.WeatherDefinition;
 import net.antopfr.advancedweather.weather.WeatherDefinitions;
 import net.antopfr.advancedweather.weather.WeatherTypes;
@@ -16,7 +18,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 public final class CloudState {
@@ -86,8 +87,16 @@ public final class CloudState {
         return new Vec3(r / lum, g / lum, b / lum);
     }
 
-    public static boolean visible(Level level) {
-        return level.dimension() == Level.OVERWORLD && !WeatherlessDimension.off() && coverage > 0.003f;
+    public static boolean ours() {
+        return AWClientConfig.get().customClouds && !ModLoaded.isSimpleCloudsLoaded();
+    }
+
+    public static boolean visible(ClientLevel level) {
+        return ours()
+                && DimensionProfile.getDimension(level) == WeatherTypes.Dimension.OVERWORLD
+                && !Float.isNaN(level.effects().getCloudHeight())
+                && !WeatherlessDimension.off()
+                && coverage > 0.003f;
     }
 
     public static float threshold() { return 1f - coverage; }

@@ -46,6 +46,7 @@ public final class ParticleRainDrops {
     private static Constructor<?> newDrop;
     private static Object customTint;
     private static Object worldVelocity;
+    private static Object everyWeather;
 
     private static Object rain;
     private static final Map<Integer, Object> TINTED = new HashMap<>();
@@ -138,6 +139,11 @@ public final class ParticleRainDrops {
         customTint = Class.forName("pigcart.particlerain.config.ParticleData$TintType").getField("CUSTOM").get(null);
         worldVelocity = Class.forName("pigcart.particlerain.config.ParticleData$RotationType")
                 .getField("WORLD_VELOCITY").get(null);
+        try {
+            everyWeather = Class.forName("pigcart.particlerain.config.ParticleData$Weather").getField("ALWAYS").get(null);
+        } catch (ClassNotFoundException | NoSuchFieldException older) {
+            everyWeather = null;
+        }
         prepared = true;
     }
 
@@ -170,6 +176,7 @@ public final class ParticleRainDrops {
         type.getField("windStrength").set(data, WIND_SHARE);
         type.getField("stormWindStrength").set(data, WIND_SHARE);
         type.getField("precipitation").set(data, new ArrayList<>(List.of(Biome.Precipitation.values())));
+        if (everyWeather != null) type.getField("weather").set(data, everyWeather);
         return data;
     }
 

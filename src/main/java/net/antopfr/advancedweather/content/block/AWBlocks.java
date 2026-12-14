@@ -301,7 +301,7 @@ public class AWBlocks {
                     .strength(4.0f, 6.0f)
                     .requiresCorrectToolForDrops()
                     .sound(SoundType.METAL))
-            .tag(BlockTags.MINEABLE_WITH_PICKAXE, BlockTags.NEEDS_STONE_TOOL)
+            .tag(BlockTags.MINEABLE_WITH_PICKAXE, Tags.Blocks.STORAGE_BLOCKS, BlockTags.NEEDS_STONE_TOOL)
             .simpleItem()
             .register();
 

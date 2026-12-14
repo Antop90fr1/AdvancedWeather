@@ -44,13 +44,13 @@ public class WeatherHistory {
         ListTag list = new ListTag();
         for (Entry e : entries) {
             CompoundTag entry = new CompoundTag();
-            entry.putLong("tick",         e.gameTick());
-            entry.putFloat("pressure",    e.pressure());
-            entry.putFloat("wind",        e.wind());
+            entry.putLong("tick", e.gameTick());
+            entry.putFloat("pressure", e.pressure());
+            entry.putFloat("wind", e.wind());
             entry.putFloat("temperature", e.temperature());
-            entry.putFloat("humidity",    e.humidity());
-            entry.putString("weather",    e.weather().name());
-            entry.putString("dimension",  e.dimension().name());
+            entry.putFloat("humidity", e.humidity());
+            entry.putString("weather", e.weather().name());
+            entry.putString("dimension", e.dimension().name());
             list.add(entry);
         }
         tag.put("weatherHistory", list);

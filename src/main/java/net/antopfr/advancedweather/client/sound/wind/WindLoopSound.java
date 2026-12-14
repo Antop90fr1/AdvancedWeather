@@ -9,7 +9,7 @@ import net.minecraft.util.RandomSource;
 
 public class WindLoopSound extends AbstractTickableSoundInstance {
 
-    public enum Layer { LIGHT, HEAVY }
+    public enum Layer { LIGHT, HEAVY, BIZARRE }
 
     private final Layer layer;
     private float current;
@@ -29,9 +29,11 @@ public class WindLoopSound extends AbstractTickableSoundInstance {
         float target = target();
         current += (target - current) * (target > current ? 0.06f : 0.025f);
         this.volume = Math.max(0.001f, current);
-        this.pitch = layer == Layer.HEAVY
-                ? 0.85f + ClientWind.gust() * ClientWind.intensity() * 0.25f
-                : 1.0f + ClientWind.intensity() * 0.15f;
+        this.pitch = switch (layer) {
+            case HEAVY -> 0.85f + ClientWind.gust() * ClientWind.intensity() * 0.25f;
+            case LIGHT -> 1.0f + ClientWind.intensity() * 0.15f;
+            case BIZARRE -> 1.0f;
+        };
     }
 
     private float target() {
@@ -40,6 +42,9 @@ public class WindLoopSound extends AbstractTickableSoundInstance {
 
         if (layer == Layer.LIGHT) {
             return Mth.clamp(intensity * 0.8f, 0f, 0.8f) * (0.3f + 0.7f * exposure);
+        }
+        if (layer == Layer.BIZARRE) {
+            return Mth.clamp(intensity, 0f, 1f) * (0.75f + 0.25f * ClientWind.gust()) * (0.3f + 0.7f * exposure);
         }
         float t = Mth.clamp((intensity - 0.3f) / 0.6f, 0f, 1f);
         float strong = t * t * (3f - 2f * t);

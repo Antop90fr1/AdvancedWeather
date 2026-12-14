@@ -227,6 +227,17 @@ public final class AtmosphericsCompat {
         return veiled;
     }
 
+    public static float hazeStrength(float theirs) {
+        if (!enabled()) return theirs;
+        report(32, "haze");
+
+        boolean from = ClientWeatherState.getPreviousWeather().hasFog();
+        boolean to = ClientWeatherState.getCurrentWeather().hasFog();
+        if (!from && !to) return theirs;
+
+        return theirs * (1f - authority(from, to, progress()));
+    }
+
     private static int blend(int theirs, int ours, int shift, float share) {
         return Mth.clamp(Math.round(Mth.lerp(share, theirs >> shift & 0xFF, ours >> shift & 0xFF)), 0, 255);
     }

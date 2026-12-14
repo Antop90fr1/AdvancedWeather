@@ -28,6 +28,7 @@ public class AWClientConfig {
     @SerialEntry public boolean useMph = false;
 
     // clouds
+    @SerialEntry public boolean customClouds = true;
     @SerialEntry public int cloudRenderDistance = 384;
     @SerialEntry public int cloudHeightOffset = 0;
     @SerialEntry public boolean smootherClouds = true;

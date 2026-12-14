@@ -40,6 +40,7 @@
     "client.SunMixin",
     "compat.AtmosphericsDustMixin",
     "compat.AtmosphericsEmitterMixin",
+    "compat.AtmosphericsHazeMixin",
     "compat.AtmosphericsTwilightMixin",
     "compat.AtmosphericsVisualsMixin",
     "compat.AtmosphericsWindMixin",

@@ -87,6 +87,8 @@ public class AWConfigScreen {
         // CLOUDS
         ConfigCategory clouds = ConfigCategory.createBuilder()
                 .name(Component.translatable("advancedweather.config.category.clouds"))
+                .option(bool("custom_clouds", true,
+                        () -> config.customClouds, v -> config.customClouds = v))
                 .option(Option.<Integer>createBuilder()
                         .name(Component.translatable("advancedweather.config.cloud_render_distance"))
                         .binding(384, () -> config.cloudRenderDistance, v -> config.cloudRenderDistance = v)

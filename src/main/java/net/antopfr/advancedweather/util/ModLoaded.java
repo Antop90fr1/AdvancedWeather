@@ -11,6 +11,7 @@ public class ModLoaded {
     public static boolean ATMOSPHERICS = modLoaded("atmospherics");
     public static boolean ECLIPTICSEASONS = modLoaded("eclipticseasons");
     public static boolean IRIS = modLoaded("iris");
+    public static boolean SIMPLECLOUDS = modLoaded("simpleclouds");
 
     public static boolean isCreateLoaded() {
         return CREATE;
@@ -35,6 +36,9 @@ public class ModLoaded {
     }
     public static boolean isIrisLoaded() {
         return IRIS;
+    }
+    public static boolean isSimpleCloudsLoaded() {
+        return SIMPLECLOUDS;
     }
 
     private static boolean modLoaded(String mod) {
@@ -64,7 +68,10 @@ public class ModLoaded {
             AWLogger.AW.info("[AdvancedWeather] Ecliptic Seasons detected, compatibility enabled");
         }
         if (ModLoaded.isIrisLoaded()) {
-            AWLogger.AW.info("[AdvancedWeather] Iris detected, our clouds give way to shader packs");
+            AWLogger.AW.info("[AdvancedWeather] Iris detected, some AW features may not be available");
+        }
+        if (ModLoaded.isSimpleCloudsLoaded()) {
+            AWLogger.AW.info("[AdvancedWeather] Simple Clouds detected, some AW features may not be available");
         }
     }
 }

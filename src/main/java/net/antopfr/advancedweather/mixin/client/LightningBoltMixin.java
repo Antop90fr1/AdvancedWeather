@@ -2,7 +2,10 @@ package net.antopfr.advancedweather.mixin.client;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import net.antopfr.advancedweather.client.storm.DistantStorm;
 import net.antopfr.advancedweather.config.AWClientConfig;
+import net.antopfr.advancedweather.weather.DimensionProfile;
+import net.antopfr.advancedweather.weather.WeatherTypes;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -31,10 +34,17 @@ public abstract class LightningBoltMixin {
     private void advancedweather$thunderTravels(Level level, double x, double y, double z, SoundEvent sound,
                                                SoundSource source, float volume, float pitch, boolean delayed,
                                                Operation<Void> original) {
-        if (sound == SoundEvents.LIGHTNING_BOLT_THUNDER && AWClientConfig.get().distantStorms) {
-            original.call(level, x, y, z, sound, source, THUNDER_REACH, pitch, true);
-        } else {
+        if (sound != SoundEvents.LIGHTNING_BOLT_THUNDER) {
             original.call(level, x, y, z, sound, source, volume, pitch, delayed);
+            return;
+        }
+        WeatherTypes.Dimension dimension = DimensionProfile.getDimension(level);
+        SoundEvent thunder = DistantStorm.thunder(dimension);
+        float tone = pitch * DistantStorm.thunderPitch(dimension);
+        if (AWClientConfig.get().distantStorms) {
+            original.call(level, x, y, z, thunder, source, THUNDER_REACH, tone, true);
+        } else {
+            original.call(level, x, y, z, thunder, source, volume, tone, delayed);
         }
     }
 
