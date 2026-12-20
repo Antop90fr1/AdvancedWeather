@@ -74,6 +74,7 @@ public class AWCommonConfig {
 
     // GAMEPLAY
     @SerialEntry public double snowCoverMinutes = 4.0;
+    @SerialEntry public boolean allowSnowLayers = true;
     @SerialEntry public boolean hailDamageCrops = true;
     @SerialEntry public boolean hailDamageEntities = true;
     @SerialEntry public boolean lavaRainBurnsEntities = true;
