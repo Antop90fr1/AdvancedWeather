@@ -469,6 +469,7 @@ public class AWConfigScreen {
                         .binding(4.0, () -> common.snowCoverMinutes, v -> common.snowCoverMinutes = v)
                         .controller(opt -> DoubleFieldControllerBuilder.create(opt).min(0.5).max(60.0))
                         .build())
+                .option(bool("allow_snow_layers", true, () -> common.allowSnowLayers, v -> common.allowSnowLayers = v))
                 .option(bool("drought_dries_farmland", true, () -> common.droughtDriesFarmland, v -> common.droughtDriesFarmland = v))
                 .option(bool("wind_spreads_fire", true, () -> common.windSpreadsFire, v -> common.windSpreadsFire = v))
                 .option(bool("sandstorm_affects_players", true, () -> common.sandstormAffectsPlayers, v -> common.sandstormAffectsPlayers = v))

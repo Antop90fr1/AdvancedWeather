@@ -1,5 +1,6 @@
 package net.antopfr.advancedweather.mixin;
 
+import net.antopfr.advancedweather.config.AWCommonConfig;
 import net.antopfr.advancedweather.weather.LocalAtmosphere;
 import net.antopfr.advancedweather.weather.SnowMelt;
 import net.antopfr.advancedweather.weather.WeatherTypes;
@@ -58,7 +59,7 @@ public class ServerLevelMixin {
         }
 
         if (falling == Biome.Precipitation.SNOW) {
-            int maxLayers = type == WeatherTypes.BLIZZARD ? 8 : 1;
+            int maxLayers = AWCommonConfig.get().allowSnowLayers ? (type == WeatherTypes.BLIZZARD ? 8 : 1) : 0;
             if (maxLayers > 0 && level.random.nextFloat() < SnowMelt.layerChance(type)) {
                 BlockState topState = level.getBlockState(topPos);
                 boolean validSupport = Blocks.SNOW.defaultBlockState().canSurvive(level, topPos);
